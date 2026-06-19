@@ -1,58 +1,90 @@
 // ============================================
-// AUTHENTICATION LOGIC
+// REAL-TIME CHAT LOGIC
 // ============================================
 
-// Check if already logged in
-(async function checkAuth() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (session && window.location.pathname.includes('index')) {
-    window.location.href = 'chat.html';
-  }
-})();
+const username = localStorage.getItem('username') || 'Anonymous';
+document.getElementById('userDisplay').textContent = username;
 
-// Tab switching
-function showTab(tab) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.auth-form').forEach(f => f.classList.add('hidden'));
-  
-  event.target.classList.add('active');
-  document.getElementById(tab + 'Form').classList.remove('hidden');
+// Load existing messages
+async function loadMessages() {
+  const { data, error } = await supabaseClient
+    .from('messages')
+    .select('*')
+    .order('created_at', { ascending: true })
+    .limit(100);
+
+  if (data) {
+    const container = document.getElementById('messages');
+    container.innerHTML = '';
+    data.forEach(msg => displayMessage(msg));
+    scrollToBottom();
+  }
 }
 
-// Register
-document.getElementById('registerForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const username = document.getElementById('regUsername').value;
-  const email = document.getElementById('regEmail').value;
-  const password = document.getElementById('regPassword').value;
+// Display single message
+function displayMessage(msg) {
+  const div = document.createElement('div');
+  div.className = 'message ' + 
+    (msg.username === username ? 'own' : 'other');
+  
+  const time = new Date(msg.created_at).toLocaleTimeString();
+  
+  div.innerHTML = `
+    <div class="msg-header">
+      <strong>${msg.username}</strong>
+      <span class="time">${time}</span>
+    </div>
+    <div class="msg-text">${escapeHtml(msg.message)}</div>
+  `;
+  
+  document.getElementById('messages').appendChild(div);
+}
 
-  const { data, error } = await supabaseClient.auth.signUp({
-    email, password,
-    options: { data: { username } }
-  });
+// Send message
+async function sendMessage() {
+  const input = document.getElementById('messageInput');
+  const text = input.value.trim();
+  if (!text) return;
 
-  if (error) {
-    document.getElementById('regError').textContent = error.message;
-  } else {
-    alert('Registered! Check email to verify.');
-    showTab('login');
-  }
+  const { error } = await supabaseClient
+    .from('messages')
+    .insert([{ username, message: text, room: 'general' }]);
+
+  if (!error) input.value = '';
+}
+
+// Listen for new messages (REAL-TIME!)
+supabaseClient
+  .channel('messages')
+  .on('postgres_changes', 
+    { event: 'INSERT', schema: 'public', table: 'messages' },
+    (payload) => displayMessage(payload.new)
+  )
+  .subscribe();
+
+// Enter key to send
+document.getElementById('messageInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') sendMessage();
 });
 
-// Login
-document.getElementById('loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const email = document.getElementById('loginEmail').value;
-  const password = document.getElementById('loginPassword').value;
+// Logout
+async function logout() {
+  await supabaseClient.auth.signOut();
+  localStorage.removeItem('username');
+  window.location.href = 'index.html';
+}
 
-  const { data, error } = await supabaseClient.auth.signInWithPassword({
-    email, password
-  });
+// Helpers
+function scrollToBottom() {
+  const container = document.getElementById('messages');
+  container.scrollTop = container.scrollHeight;
+}
 
-  if (error) {
-    document.getElementById('loginError').textContent = error.message;
-  } else {
-    localStorage.setItem('username', data.user.user_metadata.username || 'User');
-    window.location.href = 'chat.html';
-  }
-});
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Init
+loadMessages();
