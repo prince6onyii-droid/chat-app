@@ -5,7 +5,6 @@
 const username = localStorage.getItem('username') || 'Anonymous';
 document.getElementById('userDisplay').textContent = username;
 
-// Load existing messages
 async function loadMessages() {
   const { data, error } = await supabaseClient
     .from('messages')
@@ -21,7 +20,6 @@ async function loadMessages() {
   }
 }
 
-// Display single message
 function displayMessage(msg) {
   const div = document.createElement('div');
   div.className = 'message ' + 
@@ -40,7 +38,6 @@ function displayMessage(msg) {
   document.getElementById('messages').appendChild(div);
 }
 
-// Send message
 async function sendMessage() {
   const input = document.getElementById('messageInput');
   const text = input.value.trim();
@@ -53,7 +50,6 @@ async function sendMessage() {
   if (!error) input.value = '';
 }
 
-// Listen for new messages (REAL-TIME!)
 supabaseClient
   .channel('messages')
   .on('postgres_changes', 
@@ -62,19 +58,16 @@ supabaseClient
   )
   .subscribe();
 
-// Enter key to send
 document.getElementById('messageInput').addEventListener('keypress', (e) => {
   if (e.key === 'Enter') sendMessage();
 });
 
-// Logout
 async function logout() {
   await supabaseClient.auth.signOut();
   localStorage.removeItem('username');
   window.location.href = 'index.html';
 }
 
-// Helpers
 function scrollToBottom() {
   const container = document.getElementById('messages');
   container.scrollTop = container.scrollHeight;
@@ -86,5 +79,4 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-// Init
 loadMessages();
