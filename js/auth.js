@@ -2,7 +2,6 @@
 // AUTHENTICATION LOGIC
 // ============================================
 
-// Check if already logged in
 (async function checkAuth() {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (session && window.location.pathname.includes('index')) {
@@ -10,16 +9,13 @@
   }
 })();
 
-// Tab switching
 function showTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.auth-form').forEach(f => f.classList.add('hidden'));
-  
   event.target.classList.add('active');
   document.getElementById(tab + 'Form').classList.remove('hidden');
 }
 
-// Register
 document.getElementById('registerForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const username = document.getElementById('regUsername').value;
@@ -39,7 +35,6 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
   }
 });
 
-// Login
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('loginEmail').value;
