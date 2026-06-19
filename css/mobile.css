@@ -1,0 +1,39 @@
+/* ============================================
+   MOBILE OPTIMIZATIONS
+   ============================================ */
+
+@media (max-width: 480px) {
+  .auth-box {
+    padding: 1.5rem;
+    border-radius: 0;
+    min-height: 100vh;
+  }
+  
+  .chat-header h2 {
+    font-size: 1rem;
+  }
+  
+  .message {
+    max-width: 90%;
+    padding: 10px 12px;
+  }
+  
+  .input-area {
+    padding: 12px;
+  }
+  
+  .btn-send {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Prevent zoom on input focus (iOS) */
+input, button {
+  font-size: 16px;
+}
+
+/* Safe area for notched phones */
+.chat-container {
+  padding-bottom: env(safe-area-inset-bottom);
+}
